@@ -4227,26 +4227,8 @@ class GroupAnalysis:
                 tmp_metadata["clusters"] + " # " + tmp_metadata["sets"]
             )
 
-            label_counts_dict = Counter(list(tmp_metadata["full_name"]))
-
-            label_counts = pd.DataFrame.from_dict(
-                label_counts_dict, orient="index", columns=["count"]
-            )
-
-            filtered_counts = label_counts[label_counts["count"] > min_entities]
-
             tmp_data.index = tmp_metadata["full_name"]
             umap_result["clusters"] = list(tmp_metadata["full_name"])
-
-            umap_result = umap_result[
-                umap_result["clusters"].isin(np.array(filtered_counts.index))
-            ]
-
-            tmp_metadata = tmp_metadata[
-                tmp_metadata["full_name"].isin(np.array(filtered_counts.index))
-            ]
-
-            tmp_data = tmp_data[tmp_data.index.isin(np.array(filtered_counts.index))]
 
             static_fig = umap_static(
                 umap_result, width=width, height=height, n_per_col=n_per_col
