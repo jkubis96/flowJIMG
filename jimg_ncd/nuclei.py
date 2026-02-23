@@ -4114,6 +4114,7 @@ class GroupAnalysis:
 
             print("\nNo data for DBSCAN. Please use the UMAP() method first.")
 
+            
     def UMAP_on_clusters(
         self,
         min_entities: int = 50,
@@ -4179,13 +4180,10 @@ class GroupAnalysis:
             umap_result = pd.DataFrame(self.UMAP_data.copy())
             umap_result["id"] = self.tmp_metadata.index
             umap_result["clusters"] = self.dblabels
-            umap_result = umap_result[umap_result["clusters"] != "-1"]
             tmp_metadata = self.tmp_metadata.copy()
             tmp_metadata["clusters"] = self.dblabels
-            tmp_metadata = tmp_metadata[tmp_metadata["clusters"] != "-1"]
             tmp_data = self.tmp_data.copy()
             tmp_data.index = self.dblabels
-            tmp_data = tmp_data[tmp_data.index != "-1"]
 
             label_counts_dict = Counter(self.dblabels)
 
@@ -4195,14 +4193,18 @@ class GroupAnalysis:
 
             filtered_counts = label_counts[label_counts["count"] > min_entities]
 
-            umap_result = umap_result[
-                umap_result["clusters"].isin(np.array(filtered_counts.index))
-            ]
-            tmp_metadata = tmp_metadata[
-                tmp_metadata["clusters"].isin(np.array(filtered_counts.index))
-            ]
+            valid_clusters = set(filtered_counts.index)
 
-            tmp_data = tmp_data[tmp_data.index.isin(filtered_counts.index)]
+            labels_series = pd.Series(self.dblabels)
+
+            mask = (
+                (labels_series != "-1") &
+                (labels_series.isin(valid_clusters))
+            )
+
+            umap_result = umap_result[mask.values]
+            tmp_metadata = tmp_metadata[mask.values]
+            tmp_data = tmp_data[mask.values]
 
             map_dict = dict(
                 zip(
@@ -4237,13 +4239,17 @@ class GroupAnalysis:
 
             tmp_data.index = tmp_data.index.map(map_dict)
 
+            tmp_metadata["full_name"] = list(
+                tmp_metadata["clusters"] + " # " + tmp_metadata["sets"]
+            )
+
             tmp_metadata["full_id"] = list(
                 tmp_metadata["id"].astype(str) + " # " + tmp_metadata["sets"]
             )
 
-            tmp_data.index = tmp_metadata["full_id"]
+            tmp_data.index = tmp_metadata["full_name"]
 
-            umap_result["full_id"] = list(tmp_metadata["full_id"])
+            umap_result["full_name"] = list(tmp_metadata["full_name"])
 
             umap_result = umap_result.sort_values(
                 by="clusters", key=lambda x: x.astype(int)
@@ -4258,7 +4264,7 @@ class GroupAnalysis:
             self.UMAP_plot["static"]["ClusterUMAP"] = static_fig
             self.UMAP_plot["html"]["ClusterUMAP"] = html_fig
 
-            umap_result["clusters"] = umap_result["full_id"]
+            umap_result["clusters"] = umap_result["full_name"]
 
             static_fig = umap_static(
                 umap_result, width=width, height=height, n_per_col=n_per_col
